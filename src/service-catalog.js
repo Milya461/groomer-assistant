@@ -199,9 +199,9 @@ function baseServicesForPet(pet) {
   if (variantGroup?.id === "chihuahua") {
     if (variant.id === "гладкошерстный") return [groom("complex", "Комплекс", 3700)];
     return [
-      groom("clipper", "Под машинку", 2500),
-      groom("no-cut", "Без стрижки", 2400),
-      groom("with-cut", "Со стрижкой", 2600)
+      groom("clipper", "Под машинку", 2800),
+      groom("no-cut", "Без стрижки", 2700),
+      groom("with-cut", "Со стрижкой", 2900)
     ];
   }
   if (variantGroup?.id === "dachshund") {
