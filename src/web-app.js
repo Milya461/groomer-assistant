@@ -2799,9 +2799,64 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:14px;color:#
         : showMonthEntries
           ? '<div class="sectionhead"><h2>Услуги</h2><span class="count">' + entries.length + (entries.length===500?"+":"") + '</span></div>' +
             (entries.length ? '<div>' + entries.map(function(item){
-              return '<div class="earningrow"><div><div class="earningname">' + esc(item.description) + '</div><div class="earningdate">' + esc(dateText(item.service_date)) + ' · ' + Number(item.rate || 0) + '%</div></div><div><div class="earningamount">' + money(item.earned) + '</div><div class="earningbase">из ' + money(item.amount) + '</div></div></div>';
+              const canEditManual = item.source === "plus" && !item.appointment_id;
+              return '<div class="earningrow"><div style="min-width:0"><div class="earningname">' + esc(item.description) + '</div><div class="earningdate">' + esc(dateText(item.service_date)) + ' · ' + Number(item.rate || 0) + '%</div>' +
+                (canEditManual ? '<div class="earning-actions" style="display:flex;gap:8px;margin-top:6px"><button type="button" class="inlineaction" data-edit-manual-entry="' + Number(item.id) + '">Изменить</button><button type="button" class="inlineaction" data-delete-manual-entry="' + Number(item.id) + '" style="color:#8b3434">Удалить</button></div>' +
+                '<form data-manual-entry-form="' + Number(item.id) + '" style="display:none;gap:8px;flex-direction:column;margin-top:8px"><input name="description" maxlength="120" required value="' + esc(item.description) + '" aria-label="Название услуги"><input name="amount" type="number" min="0" max="100000" step="0.01" required value="' + Number(item.amount || 0) + '" aria-label="Стоимость услуги"><div style="display:flex;gap:8px"><button type="submit" class="btn">Сохранить</button><button type="button" class="btn secondary" data-cancel-manual-entry="' + Number(item.id) + '">Отмена</button></div><div class="appointment-form-error" data-manual-entry-error style="display:none"></div></form>' : '') +
+                '</div><div><div class="earningamount">' + money(item.earned) + '</div><div class="earningbase">из ' + money(item.amount) + '</div></div></div>';
             }).join("") + '</div>' : '<div class="empty">За этот период услуг пока нет</div>')
           : '');
+
+    content.querySelectorAll("[data-edit-manual-entry]").forEach(function(button) {
+      button.addEventListener("click",function() {
+        const form = content.querySelector('[data-manual-entry-form="' + Number(button.dataset.editManualEntry) + '"]');
+        if (form) form.style.display = form.style.display === "none" ? "flex" : "none";
+      });
+    });
+    content.querySelectorAll("[data-cancel-manual-entry]").forEach(function(button) {
+      button.addEventListener("click",function() {
+        const form = content.querySelector('[data-manual-entry-form="' + Number(button.dataset.cancelManualEntry) + '"]');
+        if (form) form.style.display = "none";
+      });
+    });
+    content.querySelectorAll("[data-manual-entry-form]").forEach(function(form) {
+      form.addEventListener("submit",async function(event) {
+        event.preventDefault();
+        const id = Number(form.dataset.manualEntryForm);
+        const description = String(form.elements.description.value || "").trim();
+        const amount = Number(form.elements.amount.value);
+        const errorBox = form.querySelector("[data-manual-entry-error]");
+        const save = form.querySelector('button[type="submit"]');
+        if (!description || !Number.isFinite(amount) || amount < 0 || amount > 100000) {
+          errorBox.textContent = "Проверь название и сумму услуги.";
+          errorBox.style.display = "block";
+          return;
+        }
+        save.disabled = true;
+        try {
+          await api("/api/earnings/manual/" + id,{method:"PUT",body:JSON.stringify({description,amount})});
+          await renderEarnings();
+        } catch(error) {
+          errorBox.textContent = error.message || "Не удалось изменить услугу.";
+          errorBox.style.display = "block";
+          save.disabled = false;
+        }
+      });
+    });
+    content.querySelectorAll("[data-delete-manual-entry]").forEach(function(button) {
+      button.addEventListener("click",async function() {
+        const id = Number(button.dataset.deleteManualEntry);
+        if (!window.confirm("Удалить эту услугу без записи?")) return;
+        button.disabled = true;
+        try {
+          await api("/api/earnings/manual/" + id,{method:"DELETE"});
+          await renderEarnings();
+        } catch(error) {
+          showError(error);
+          button.disabled = false;
+        }
+      });
+    });
 
     content.querySelectorAll("[data-open-earnings-month]").forEach(function(button) {
       button.addEventListener("click",function() {
