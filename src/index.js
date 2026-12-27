@@ -2098,7 +2098,7 @@ async function handleWebApi(request, env) {
       return webApiResponse({ status });
     }
 
-    const manualEarningMatch = path.match(/^\\/api\\/earnings\\/manual\\/(\\d+)$/);
+    const manualEarningMatch = path.match(/^\/api\/earnings\/manual\/(\d+)$/);
     if (manualEarningMatch && (request.method === "PUT" || request.method === "DELETE")) {
       const entryId = Number(manualEarningMatch[1]);
       const existing = await env.DB.prepare(
